@@ -1,0 +1,51 @@
+# =====================================================================
+#  SAD · UD04 Firewalls · Práctica 1. Firewall de host
+#  Laboratorio: un servidor que hay que proteger y un equipo remoto.
+#
+#  Arrancar:   docker compose up -d --build
+#  Entrar:     docker compose exec server su - asir
+#              docker compose exec cliente su - asir
+#  Parar:      docker compose stop      (conserva el trabajo)
+#  Borrar:     docker compose down      (¡se pierde el trabajo!)
+# =====================================================================
+name: sad-ud04-p1
+
+services:
+
+  # Máquina que vamos a proteger con iptables
+  server:
+    build: ./imagen              # carpeta con el Dockerfile
+    image: sad-ud04-linux
+    hostname: server
+    environment:
+      ROL: server
+    cap_add:
+      - NET_ADMIN                # permiso para modificar el cortafuegos
+    sysctls:
+      net.ipv4.ip_forward: 0     # server NO es un router
+    init: true
+    networks:
+      lan:
+        ipv4_address: 192.168.4.10
+
+  # Equipo remoto desde el que probaremos el cortafuegos
+  cliente:
+    image: sad-ud04-linux        # la misma imagen que construye server
+    pull_policy: never           # es local: no se busca en Docker Hub
+    depends_on:
+      - server
+    hostname: cliente
+    environment:
+      ROL: cliente
+    init: true
+    networks:
+      lan:
+        ipv4_address: 192.168.4.20
+
+networks:
+  lan:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 192.168.4.0/24
+          gateway: 192.168.4.1
